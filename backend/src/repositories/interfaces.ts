@@ -1,4 +1,4 @@
-import { EventCategory, Role } from '@prisma/client';
+import { BookingStatus, EventCategory, Role } from '@prisma/client';
 
 export interface UserRecord {
   id: string;
@@ -90,4 +90,35 @@ export interface IEventRepository {
   addSeats(id: string, seats: number): Promise<EventRecord>;
   findUpcoming(now: Date, page: number, limit: number): Promise<PaginatedEvents>;
   search(filters: EventSearchFilters): Promise<PaginatedEvents>;
+}
+
+export interface BookingRecord {
+  id: string;
+  userId: string;
+  eventId: string;
+  tickets: number;
+  unitPriceAtBooking: number;
+  totalPrice: number;
+  bookedAt: Date;
+  status: BookingStatus;
+  cancelledAt: Date | null;
+}
+
+export interface BookingWithEvent extends BookingRecord {
+  event: EventRecord;
+}
+
+export interface IBookingRepository {
+  bookTicketsAtomic(params: {
+    userId: string;
+    eventId: string;
+    tickets: number;
+    now: Date;
+  }): Promise<BookingRecord>;
+  findByUserId(userId: string): Promise<BookingWithEvent[]>;
+  cancelBookingAtomic(params: {
+    bookingId: string;
+    userId: string;
+    now: Date;
+  }): Promise<BookingRecord>;
 }
