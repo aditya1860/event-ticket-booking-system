@@ -1,0 +1,23 @@
+import { NextFunction, Request, Response } from 'express';
+import { z } from 'zod';
+import { AuthService } from '../services/authService';
+
+const registerSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(100),
+  email: z.string().trim().email('Valid email is required'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+});
+
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = registerSchema.parse(req.body);
+      const user = await this.authService.register(parsed);
+      res.status(201).json({ user });
+    } catch (err) {
+      next(err);
+    }
+  };
+}
