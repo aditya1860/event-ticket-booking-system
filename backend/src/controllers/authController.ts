@@ -8,6 +8,11 @@ const registerSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters').max(128),
 });
 
+const loginSchema = z.object({
+  email: z.string().trim().email('Valid email is required'),
+  password: z.string().min(1, 'Password is required'),
+});
+
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
@@ -16,6 +21,16 @@ export class AuthController {
       const parsed = registerSchema.parse(req.body);
       const user = await this.authService.register(parsed);
       res.status(201).json({ user });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = loginSchema.parse(req.body);
+      const result = await this.authService.login(parsed);
+      res.status(200).json(result);
     } catch (err) {
       next(err);
     }

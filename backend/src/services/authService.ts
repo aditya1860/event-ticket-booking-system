@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { ConflictError } from '../errors/AppError';
+import jwt from 'jsonwebtoken';
+import { ConflictError, UnauthorizedError } from '../errors/AppError';
 import { IUserRepository, PublicUser, UserRecord } from '../repositories/interfaces';
 
 const BCRYPT_ROUNDS = 10;
@@ -8,6 +9,16 @@ export interface RegisterInput {
   name: string;
   email: string;
   password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface LoginResult {
+  token: string;
+  user: PublicUser;
 }
 
 export class AuthService {
@@ -33,6 +44,33 @@ export class AuthService {
     });
 
     return this.toPublicUser(created);
+  }
+
+  /**
+   * Authenticates a user by email and password and issues a signed JWT access token.
+   */
+  async login(input: LoginInput): Promise<LoginResult> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const user = await this.userRepo.findByEmail(normalizedEmail);
+    if (!user) {
+      throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
+    }
+
+    const valid = await bcrypt.compare(input.password, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
+    }
+
+    const secret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
+    const expiresIn = (process.env.JWT_EXPIRES_IN ?? '1d') as jwt.SignOptions['expiresIn'];
+    const token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, secret, {
+      expiresIn,
+    });
+
+    return {
+      token,
+      user: this.toPublicUser(user),
+    };
   }
 
   private toPublicUser(user: UserRecord): PublicUser {

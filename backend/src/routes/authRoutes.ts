@@ -14,6 +14,7 @@ export function createAuthRouter(controller: AuthController): Router {
   });
 
   router.post('/register', authLimiter, controller.register);
+  router.post('/login', authLimiter, controller.login);
 
   return router;
 }
