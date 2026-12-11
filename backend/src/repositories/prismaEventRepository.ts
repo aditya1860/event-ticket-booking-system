@@ -43,12 +43,22 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.event.delete({ where: { id } });
+    try {
+      await this.prisma.event.delete({ where: { id } });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+        throw new ConflictError(
+          'Cannot delete an event with existing booking history',
+          'EVENT_HAS_BOOKINGS',
+        );
+      }
+      throw err;
+    }
   }
 
   async hasConfirmedBookings(eventId: string): Promise<boolean> {
     const count = await this.prisma.booking.count({
-      where: { eventId, status: 'CONFIRMED' },
+      where: { eventId },
     });
     return count > 0;
   }
@@ -65,7 +75,7 @@ export class PrismaEventRepository implements IEventRepository {
     const [events, total] = await Promise.all([
       this.prisma.event.findMany({
         where,
-        orderBy: { dateTime: 'asc' },
+        orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -105,7 +115,7 @@ export class PrismaEventRepository implements IEventRepository {
     const [events, total] = await Promise.all([
       this.prisma.event.findMany({
         where,
-        orderBy: { dateTime: 'asc' },
+        orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
         skip: (filters.page - 1) * filters.limit,
         take: filters.limit,
       }),

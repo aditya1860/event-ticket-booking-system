@@ -9,6 +9,9 @@ import {
 } from '../repositories/interfaces';
 import { Clock } from '../utils/clock';
 
+export const MAX_TICKET_PRICE = 10_000_000;
+export const MAX_SEATS = 1_000_000;
+
 export interface SearchEventsParams {
   q?: string;
   category?: EventCategory;
@@ -108,6 +111,10 @@ export class EventService {
     const existing = await this.eventRepo.findById(id);
     if (!existing) {
       throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+    }
+
+    if (existing.seatsAvailable + seats > MAX_SEATS) {
+      throw new ValidationError(`Total seats cannot exceed ${MAX_SEATS}`);
     }
 
     return this.eventRepo.addSeats(id, seats);

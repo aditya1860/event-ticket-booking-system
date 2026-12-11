@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
-import { EventService } from '../services/eventService';
+import { EventService, MAX_SEATS, MAX_TICKET_PRICE } from '../services/eventService';
 
 const categoryEnum = z.enum(['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE']);
 
@@ -10,8 +10,8 @@ const createEventSchema = z.object({
   venue: z.string().trim().min(1, 'venue is required').max(200),
   category: categoryEnum,
   dateTime: z.coerce.date(),
-  ticketPrice: z.number().int().nonnegative(),
-  seatsAvailable: z.number().int().nonnegative(),
+  ticketPrice: z.number().int().nonnegative().max(MAX_TICKET_PRICE),
+  seatsAvailable: z.number().int().nonnegative().max(MAX_SEATS),
 });
 
 const updateEventSchema = createEventSchema.partial();
