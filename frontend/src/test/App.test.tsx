@@ -205,7 +205,7 @@ describe('Extended Frontend Flows', () => {
     window.history.pushState({}, '', '/admin');
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByText(/upcoming events/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
     });
   });
 
