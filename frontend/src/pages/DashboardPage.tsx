@@ -18,6 +18,9 @@ export const DashboardPage: React.FC = () => {
   const [minPrice, setMinPrice] = useState(searchParams.get('minPrice') ?? '');
   const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') ?? '');
 
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,31 +32,52 @@ export const DashboardPage: React.FC = () => {
     setTimeout(() => setToast(null), 4000);
   };
 
-  const fetchEvents = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams();
-      if (q.trim()) params.set('q', q.trim());
-      if (category) params.set('category', category);
-      if (dateFrom) params.set('dateFrom', new Date(dateFrom).toISOString());
-      if (dateTo) params.set('dateTo', new Date(dateTo).toISOString());
-      if (minPrice) params.set('minPrice', String(Math.round(Number(minPrice) * 100)));
-      if (maxPrice) params.set('maxPrice', String(Math.round(Number(maxPrice) * 100)));
+  const fetchEvents = useCallback(
+    async (targetPage: number, signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        params.set('page', String(targetPage));
+        params.set('limit', '12');
+        if (q.trim()) params.set('q', q.trim());
+        if (category) params.set('category', category);
+        if (dateFrom) params.set('dateFrom', new Date(`${dateFrom}T00:00:00`).toISOString());
+        if (dateTo) params.set('dateTo', new Date(`${dateTo}T23:59:59.999`).toISOString());
+        if (minPrice) params.set('minPrice', String(Math.round(Number(minPrice) * 100)));
+        if (maxPrice) params.set('maxPrice', String(Math.round(Number(maxPrice) * 100)));
 
-      const hasFilters = Array.from(params.keys()).length > 0;
-      const endpoint = hasFilters ? `/events/search?${params.toString()}` : '/events';
-      const data = await apiFetch<{ events: EventItem[] }>(endpoint);
-      setEvents(data.events);
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Failed to load events.');
-    } finally {
-      setLoading(false);
-    }
+        const hasFilters = Boolean(
+          q.trim() || category || dateFrom || dateTo || minPrice || maxPrice,
+        );
+        const endpoint = hasFilters
+          ? `/events/search?${params.toString()}`
+          : `/events?page=${targetPage}&limit=12`;
+        const data = await apiFetch<{
+          events: EventItem[];
+          pagination?: { page: number; totalPages: number; total: number };
+        }>(endpoint, { signal });
+        setEvents(data.events);
+        setTotalPages(data.pagination?.totalPages ?? 1);
+        setTotalCount(data.pagination?.total ?? data.events.length);
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') return;
+        setError(err instanceof ApiClientError ? err.message : 'Failed to load events.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [q, category, dateFrom, dateTo, minPrice, maxPrice],
+  );
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setPage(1);
   }, [q, category, dateFrom, dateTo, minPrice, maxPrice]);
 
-  // Debounce filter changes and sync URL query string
+  // Debounce filter changes, cancel stale requests, and sync URL query string
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       const next = new URLSearchParams();
       if (q.trim()) next.set('q', q.trim());
@@ -63,11 +87,14 @@ export const DashboardPage: React.FC = () => {
       if (minPrice) next.set('minPrice', minPrice);
       if (maxPrice) next.set('maxPrice', maxPrice);
       setSearchParams(next, { replace: true });
-      void fetchEvents();
+      void fetchEvents(page, controller.signal);
     }, 250);
 
-    return () => clearTimeout(timer);
-  }, [q, category, dateFrom, dateTo, minPrice, maxPrice, fetchEvents, setSearchParams]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [q, category, dateFrom, dateTo, minPrice, maxPrice, page, fetchEvents, setSearchParams]);
 
   const clearFilters = () => {
     setQ('');
@@ -86,7 +113,7 @@ export const DashboardPage: React.FC = () => {
       });
       setSelectedEvent(null);
       showToast('success', `Booked ${tickets} ticket(s) successfully!`);
-      await fetchEvents();
+      await fetchEvents(page);
     } catch (err) {
       showToast('error', err instanceof ApiClientError ? err.message : 'Booking failed.');
     }
@@ -299,6 +326,36 @@ export const DashboardPage: React.FC = () => {
         onClose={() => setSelectedEvent(null)}
         onConfirm={handleBookConfirm}
       />
+
+      {!loading && totalPages > 1 && (
+        <nav
+          aria-label="Event pagination"
+          className="mt-8 flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-4"
+        >
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Page {page} of {totalPages} ({totalCount} total)
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      )}
+
       <Toast toast={toast} onClose={() => setToast(null)} />
     </main>
   );
