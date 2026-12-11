@@ -12,9 +12,17 @@ interface BookingModalProps {
 export const BookingModal: React.FC<BookingModalProps> = ({ event, onClose, onConfirm }) => {
   const [tickets, setTickets] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     setTickets(1);
+    setNowMs(Date.now());
+  }, [event]);
+
+  useEffect(() => {
+    if (!event) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, [event]);
 
   useEffect(() => {
@@ -29,9 +37,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({ event, onClose, onCo
 
   if (!event) return null;
 
+  const isExpired = new Date(event.dateTime).getTime() <= nowMs;
   const total = event.ticketPrice * tickets;
 
   const handleConfirm = async () => {
+    if (submitting || isExpired) return;
     setSubmitting(true);
     try {
       await onConfirm(event.id, tickets);
@@ -120,10 +130,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({ event, onClose, onCo
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={submitting}
+            disabled={submitting || isExpired}
             className="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 disabled:opacity-60 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            {submitting ? 'Booking...' : 'Confirm Booking'}
+            {isExpired ? 'Event Started' : submitting ? 'Booking...' : 'Confirm Booking'}
           </button>
         </div>
       </div>

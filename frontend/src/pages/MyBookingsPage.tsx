@@ -7,6 +7,7 @@ export const MyBookingsPage: React.FC = () => {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -37,6 +38,8 @@ export const MyBookingsPage: React.FC = () => {
   }, [loadBookings]);
 
   const handleCancel = async (bookingId: string) => {
+    if (cancellingId) return;
+    setCancellingId(bookingId);
     try {
       await apiFetch(`/bookings/${bookingId}/cancel`, { method: 'POST' });
       setConfirmId(null);
@@ -44,6 +47,8 @@ export const MyBookingsPage: React.FC = () => {
       await loadBookings();
     } catch (err) {
       showToast('error', err instanceof ApiClientError ? err.message : 'Cancel failed.');
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -105,10 +110,11 @@ export const MyBookingsPage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
+                          disabled={cancellingId === b.id}
                           onClick={() => handleCancel(b.id)}
-                          className="px-3 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700"
+                          className="px-3 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 disabled:opacity-60"
                         >
-                          Confirm Cancel
+                          {cancellingId === b.id ? 'Cancelling...' : 'Confirm Cancel'}
                         </button>
                         <button
                           type="button"
