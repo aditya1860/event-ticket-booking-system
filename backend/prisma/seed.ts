@@ -7,8 +7,8 @@ dotenv.config();
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
-  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
-    throw new Error('Demo seeding is disabled in production. Set ALLOW_PROD_SEED=true to override.');
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Demo seeding is strictly disabled in production.');
   }
 
   const name = process.env.ADMIN_NAME ?? 'System Admin';
@@ -19,7 +19,7 @@ async function main(): Promise<void> {
 
   await prisma.user.upsert({
     where: { email },
-    update: { name, passwordHash, role: 'ADMIN' },
+    update: {},
     create: { name, email, passwordHash, role: 'ADMIN' },
   });
 

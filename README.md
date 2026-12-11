@@ -58,8 +58,13 @@ flowchart LR
 
 ## Business-Rule Decisions
 
-- **Public Registration**: `POST /api/auth/register` always creates a `USER` account. Admins are provisioned via the idempotent seed script (`backend/prisma/seed.ts`) using environment variables.
-- **Deleting Events with Bookings**: `DELETE /api/events/:id` returns `409 EVENT_HAS_BOOKINGS` if any `CONFIRMED` bookings exist, preserving ticket history.
+- **Public Registration**: `POST /api/auth/register` always creates a `USER` account. Local demo seeding (`backend/prisma/seed.ts`) is strictly disabled in `production` and never overwrites existing users' passwords or roles.
+- **Deleting Events with Bookings**: `DELETE /api/events/:id` protects **all** booking history (`CONFIRMED` and `CANCELLED`) by returning `409 EVENT_HAS_BOOKINGS`.
+- **Concurrency & Inventory Policy**:
+  - `bookTicketsAtomic`, `cancelBookingAtomic`, `addSeats`, and explicit `seatsAvailable` updates acquire a PostgreSQL `SELECT ... FOR UPDATE` row lock on the `events` row and evaluate `Clock.now()` *inside* the transaction.
+  - `cancelBookingAtomic` uses an atomic conditional `updateMany` (`WHERE id = ? AND status = 'CONFIRMED'`) so concurrent cancellations cannot restore seats twice.
+  - Explicit `PUT /api/events/:id` inventory updates enforce `seatsAvailable + confirmedTickets <= 1,000,000` and support `expectedSeatsAvailable` optimistic conflict detection (`409 STALE_INVENTORY`).
+  - `bookings.total_price` is stored as PostgreSQL `BIGINT` and safely converted to JS `number` (max `10^13 < Number.MAX_SAFE_INTEGER`).
 
 ## Local Setup
 
@@ -77,6 +82,7 @@ npm --prefix backend ci
 npm --prefix frontend ci
 npm run db:up
 npm run migrate
+npm run migrate:test
 npm run seed
 ```
 
@@ -106,7 +112,7 @@ npm run lint
 ## Test Report Summary
 
 - **Backend (`Jest + Supertest` against `db_test` Postgres + unit tests with fakes)**:
-  - **10 test suites passed, 48 tests passed, 0 failed**
+  - **10 test suites passed, 49 tests passed, 0 failed**
   - **Coverage**: 93.69% statements, 93.67% lines, 97.46% functions, 72.02% branches (services at 100%; global 90% branch threshold not met)
   - JUnit XML report: `docs/test-report/backend/junit.xml`
 - **Frontend (`Vitest + React Testing Library + MSW`)**:

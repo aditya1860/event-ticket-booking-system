@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { validateEnv } from '../../src/config/env';
 import { errorHandler } from '../../src/middleware/errorHandler';
 import { ValidationError } from '../../src/errors/AppError';
+import { assertTestDatabaseUrl } from '../setupEnv';
 
 describe('Unit tests: env validation & errorHandler branches', () => {
   it('validateEnv rejects non-postgres DATABASE_URL and invalid JWT_EXPIRES_IN', () => {
@@ -46,3 +47,12 @@ describe('Unit tests: env validation & errorHandler branches', () => {
     expect(res500.status).toHaveBeenCalledWith(500);
   });
 });
+
+  it('assertTestDatabaseUrl rejects non-test database URLs', () => {
+    expect(() =>
+      assertTestDatabaseUrl('postgresql://postgres:pass@localhost:5432/event_booking'),
+    ).toThrow();
+    expect(() =>
+      assertTestDatabaseUrl('postgresql://postgres:pass@localhost:5433/event_booking_test'),
+    ).not.toThrow();
+  });
