@@ -2,9 +2,21 @@ import { PrismaClient } from '@prisma/client';
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors/AppError';
 import { BookingRecord, BookingWithEvent, IBookingRepository } from './interfaces';
 
+interface LockedEventRow {
+  id: string;
+  date_time: Date;
+  ticket_price: number;
+  seats_available: number;
+}
+
 export class PrismaBookingRepository implements IBookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
+  /**
+   * Atomically books tickets using a row-level lock (SELECT ... FOR UPDATE) on the event
+   * so existence, start time, ticket price, and seat availability are evaluated at a single
+   * consistent transactional decision point.
+   */
   async bookTicketsAtomic(params: {
     userId: string;
     eventId: string;
@@ -12,31 +24,35 @@ export class PrismaBookingRepository implements IBookingRepository {
     now: Date;
   }): Promise<BookingRecord> {
     return this.prisma.$transaction(async (tx) => {
-      const event = await tx.event.findUnique({ where: { id: params.eventId } });
+      const rows = await tx.$queryRaw<LockedEventRow[]>`
+        SELECT id, date_time, ticket_price, seats_available
+        FROM events
+        WHERE id = ${params.eventId}
+        FOR UPDATE
+      `;
+
+      const event = rows[0];
       if (!event) {
         throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
       }
 
-      if (event.dateTime <= params.now) {
-        throw new ConflictError('Cannot book an event that has already started', 'EVENT_ALREADY_STARTED');
+      if (event.date_time <= params.now) {
+        throw new ConflictError(
+          'Cannot book an event that has already started',
+          'EVENT_ALREADY_STARTED',
+        );
       }
 
-      // Atomic conditional decrement prevents race-condition overbooking
-      const updated = await tx.event.updateMany({
-        where: {
-          id: params.eventId,
-          seatsAvailable: { gte: params.tickets },
-        },
-        data: {
-          seatsAvailable: { decrement: params.tickets },
-        },
-      });
-
-      if (updated.count === 0) {
+      if (event.seats_available < params.tickets) {
         throw new ConflictError('Not enough seats available', 'SEATS_EXCEEDED');
       }
 
-      const unitPriceAtBooking = event.ticketPrice;
+      await tx.event.update({
+        where: { id: params.eventId },
+        data: { seatsAvailable: { decrement: params.tickets } },
+      });
+
+      const unitPriceAtBooking = event.ticket_price;
       const totalPrice = unitPriceAtBooking * params.tickets;
 
       return tx.booking.create({
@@ -61,45 +77,71 @@ export class PrismaBookingRepository implements IBookingRepository {
     });
   }
 
+  /**
+   * Atomically cancels a CONFIRMED booking and restores seats.
+   * Acquires the event row lock first (consistent with bookTicketsAtomic) and uses a
+   * conditional updateMany (status = 'CONFIRMED') so at most one concurrent request succeeds.
+   */
   async cancelBookingAtomic(params: {
     bookingId: string;
     userId: string;
     now: Date;
   }): Promise<BookingRecord> {
     return this.prisma.$transaction(async (tx) => {
-      const booking = await tx.booking.findUnique({
+      const bookingMeta = await tx.booking.findUnique({
         where: { id: params.bookingId },
-        include: { event: true },
+        select: { id: true, userId: true, eventId: true, tickets: true },
       });
 
-      if (!booking) {
+      if (!bookingMeta) {
         throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
       }
-      if (booking.userId !== params.userId) {
+      if (bookingMeta.userId !== params.userId) {
         throw new ForbiddenError('You can only cancel your own bookings');
       }
-      if (booking.status === 'CANCELLED') {
-        throw new ConflictError('Booking is already cancelled', 'ALREADY_CANCELLED');
-      }
-      if (booking.event.dateTime <= params.now) {
+
+      // Lock event row first to maintain consistent lock order (events -> bookings)
+      const eventRows = await tx.$queryRaw<{ id: string; date_time: Date }[]>`
+        SELECT id, date_time
+        FROM events
+        WHERE id = ${bookingMeta.eventId}
+        FOR UPDATE
+      `;
+
+      const event = eventRows[0];
+      if (!event || event.date_time <= params.now) {
         throw new ConflictError(
           'Cannot cancel a booking after the event has started',
           'EVENT_ALREADY_STARTED',
         );
       }
 
-      await tx.event.update({
-        where: { id: booking.eventId },
-        data: { seatsAvailable: { increment: booking.tickets } },
-      });
-
-      return tx.booking.update({
-        where: { id: booking.id },
+      // Atomic state transition: only one concurrent transaction can match status = 'CONFIRMED'
+      const transitioned = await tx.booking.updateMany({
+        where: {
+          id: params.bookingId,
+          status: 'CONFIRMED',
+        },
         data: {
           status: 'CANCELLED',
           cancelledAt: params.now,
         },
       });
+
+      if (transitioned.count === 0) {
+        throw new ConflictError('Booking is already cancelled', 'ALREADY_CANCELLED');
+      }
+
+      await tx.event.update({
+        where: { id: bookingMeta.eventId },
+        data: { seatsAvailable: { increment: bookingMeta.tickets } },
+      });
+
+      const updated = await tx.booking.findUnique({ where: { id: params.bookingId } });
+      if (!updated) {
+        throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
+      }
+      return updated;
     });
   }
 }
