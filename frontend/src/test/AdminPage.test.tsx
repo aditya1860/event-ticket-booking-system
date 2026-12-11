@@ -81,7 +81,26 @@ function renderAdmin() {
 }
 
 describe('AdminPage — Edit, Custom Add Seats, Pagination', () => {
-  it('opens Edit modal prefilled with event data and submits PUT /api/events/:id', async () => {
+  it('opens Edit modal prefilled with event data and omits unchanged seatsAvailable from PUT payload', async () => {
+    let capturedPutBody: Record<string, unknown> | null = null;
+    server.use(
+      http.put('/api/events/e-1', async ({ request }) => {
+        capturedPutBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          event: {
+            id: 'e-1',
+            eventCode: 'ROCK-27',
+            name: capturedPutBody.name ?? 'Rock Night',
+            venue: 'Main Arena',
+            category: 'CONCERT',
+            dateTime: futureDate,
+            ticketPrice: 4500,
+            seatsAvailable: 50,
+          },
+        });
+      }),
+    );
+
     const user = userEvent.setup();
     renderAdmin();
 
@@ -103,6 +122,10 @@ describe('AdminPage — Edit, Custom Add Seats, Pagination', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+
+    expect(capturedPutBody).not.toBeNull();
+    expect(capturedPutBody).toMatchObject({ name: 'Rock Night Deluxe' });
+    expect(capturedPutBody).not.toHaveProperty('seatsAvailable');
   });
 
   it('supports custom Add Seats quantity and pagination controls', async () => {
