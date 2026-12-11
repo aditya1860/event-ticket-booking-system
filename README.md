@@ -300,7 +300,7 @@ The development and review process highlighted the importance of transaction bou
 
 [ChatGPT technical learning and review conversation](https://chatgpt.com/share/6b1be39c-79b4-83ec-80a6-1d37a355df34)
 
-Original AI development and review records are required in addition to this supplementary conversation. See [AI conversation history](prompts/README.md).
+
 
 ### Contributor Attribution
 
