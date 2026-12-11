@@ -129,4 +129,33 @@ describe('Event Deletion Policy & Numeric Validation', () => {
       .send({ seats: 10 });
     expect(addOverflow.status).toBe(400);
   });
+
+  it('rejects PUT seatsAvailable when seatsAvailable + confirmedTickets exceeds MAX_SEATS (1,000,000)', async () => {
+    const ev = await prisma.event.create({
+      data: {
+        eventCode: 'CAP-BYPASS',
+        name: 'Capacity Bypass Test',
+        venue: 'Hall',
+        category: 'CONCERT',
+        dateTime: new Date(Date.now() + 86400_000),
+        ticketPrice: 1000,
+        seatsAvailable: 200,
+      },
+    });
+
+    const bookRes = await request(app)
+      .post(`/api/events/${ev.id}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 100 });
+    expect(bookRes.status).toBe(201);
+
+    const putRes = await request(app)
+      .put(`/api/events/${ev.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seatsAvailable: 1_000_000 });
+    expect(putRes.status).toBe(400);
+
+    const unchanged = await prisma.event.findUnique({ where: { id: ev.id } });
+    expect(unchanged?.seatsAvailable).toBe(100);
+  });
 });
