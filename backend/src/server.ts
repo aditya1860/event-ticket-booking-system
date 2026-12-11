@@ -1,11 +1,11 @@
 import dotenv from 'dotenv';
+import { validateEnv } from './config/env';
 import { createApp } from './app';
 
 dotenv.config();
-
-const port = Number(process.env.PORT ?? 4000);
+const env = validateEnv(process.env);
 const app = createApp();
 
-app.listen(port, () => {
-  console.log(`Event Booking API listening on http://localhost:${port}`);
+app.listen(env.PORT, () => {
+  console.log(`Event Booking API listening on http://localhost:${env.PORT}`);
 });

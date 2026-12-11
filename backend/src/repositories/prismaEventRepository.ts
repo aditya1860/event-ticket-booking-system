@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ConflictError } from '../errors/AppError';
+import { ConflictError, NotFoundError, ValidationError } from '../errors/AppError';
 import {
   CreateEventData,
   EventRecord,
@@ -64,9 +64,21 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async addSeats(id: string, seats: number): Promise<EventRecord> {
-    return this.prisma.event.update({
-      where: { id },
-      data: { seatsAvailable: { increment: seats } },
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<{ id: string; seats_available: number }[]>`
+        SELECT id, seats_available FROM events WHERE id = ${id} FOR UPDATE
+      `;
+      const row = rows[0];
+      if (!row) {
+        throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+      }
+      if (row.seats_available + seats > 1_000_000) {
+        throw new ValidationError('Total seats cannot exceed 1000000');
+      }
+      return tx.event.update({
+        where: { id },
+        data: { seatsAvailable: { increment: seats } },
+      });
     });
   }
 

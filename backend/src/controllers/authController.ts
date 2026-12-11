@@ -14,7 +14,11 @@ const registerSchema = z.object({
 
 const loginSchema = z.object({
   email: z.string().trim().email('Valid email is required'),
-  password: z.string().min(1, 'Password is required'),
+  password: z
+    .string()
+    .min(1, 'Password is required')
+    .max(72, 'Password must not exceed 72 characters')
+    .refine((val) => Buffer.byteLength(val, 'utf8') <= 72, 'Password exceeds 72-byte bcrypt limit'),
 });
 
 export class AuthController {

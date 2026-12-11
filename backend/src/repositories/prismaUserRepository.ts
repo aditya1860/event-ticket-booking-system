@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { ConflictError } from '../errors/AppError';
 import { CreateUserInput, IUserRepository, UserRecord } from './interfaces';
 
 export class PrismaUserRepository implements IUserRepository {
@@ -13,6 +14,13 @@ export class PrismaUserRepository implements IUserRepository {
   }
 
   async create(data: CreateUserInput): Promise<UserRecord> {
-    return this.prisma.user.create({ data });
+    try {
+      return await this.prisma.user.create({ data });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictError('An account with this email already exists', 'EMAIL_EXISTS');
+      }
+      throw err;
+    }
   }
 }

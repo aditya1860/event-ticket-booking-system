@@ -7,6 +7,10 @@ dotenv.config();
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+    throw new Error('Demo seeding is disabled in production. Set ALLOW_PROD_SEED=true to override.');
+  }
+
   const name = process.env.ADMIN_NAME ?? 'System Admin';
   const email = (process.env.ADMIN_EMAIL ?? 'admin@eventbook.local').trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD ?? 'AdminPassword123!';

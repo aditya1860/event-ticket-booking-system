@@ -36,9 +36,17 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
     const env = getEnv();
     const payload = jwt.verify(token, env.JWT_SECRET, {
       algorithms: ['HS256'],
-    }) as Partial<{ sub: string; role: Role; email: string }>;
+    }) as Partial<{ sub: unknown; role: unknown; email: unknown; iat: unknown; exp: unknown }>;
 
-    if (!payload.sub || (payload.role !== 'USER' && payload.role !== 'ADMIN') || !payload.email) {
+    if (
+      typeof payload.sub !== 'string' ||
+      payload.sub.length === 0 ||
+      (payload.role !== 'USER' && payload.role !== 'ADMIN') ||
+      typeof payload.email !== 'string' ||
+      payload.email.length === 0 ||
+      typeof payload.iat !== 'number' ||
+      typeof payload.exp !== 'number'
+    ) {
       next(new UnauthorizedError('Invalid token claims'));
       return;
     }
