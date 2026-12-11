@@ -60,12 +60,13 @@ async function main() {
     // 3. Dashboard
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '03-dashboard.png') });
 
-    // 4. Search & Filters
+    // 4. Search & Filters (wait for filtered results, unrelated events absent)
     await page.fill('input[type="search"]', 'Jazz');
-    await page.waitForTimeout(400);
+    await page.waitForSelector('text=Midnight Jazz Quartet');
+    await page.waitForSelector('text=TypeScript Architecture Summit', { state: 'detached' });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '04-search-filters.png') });
     await page.click('button:has-text("Clear Filters")');
-    await page.waitForTimeout(400);
+    await page.waitForSelector('text=TypeScript Architecture Summit');
 
     // 5. Booking Modal
     await page.click('article:has-text("Midnight Jazz Quartet") button:has-text("Book")');
@@ -83,11 +84,14 @@ async function main() {
     await page.click('button:has-text("Confirm Cancel")');
     await page.waitForSelector('text=CANCELLED');
 
-    // 7. Mobile Dashboard
+    // 7. Mobile Dashboard (wait for cards to load, no skeletons)
     await page.setViewportSize({ width: 360, height: 800 });
     await page.click('a:has-text("Events")');
-    await page.waitForSelector('text=Midnight Jazz Quartet');
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, '09-mobile-dashboard.png') });
+    await page.waitForSelector('article:has-text("Midnight Jazz Quartet")');
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, '09-mobile-dashboard.png'),
+      fullPage: true,
+    });
 
     // 8. Admin Login, Dashboard & Edit Modal
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -104,6 +108,41 @@ async function main() {
     await page.waitForSelector('[role="dialog"]');
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '08-admin-edit-modal.png') });
     await page.click('button:has-text("Cancel")');
+
+    // 9. Admin Create -> Edit -> Custom Add Seats -> Delete temporary event
+    const tempCode = `E2E-${Date.now().toString().slice(-6)}`;
+    await page.fill('#create-code', tempCode);
+    await page.fill('#create-name', 'E2E Temp Event');
+    await page.fill('#create-venue', 'Test Hall');
+    await page.fill('#create-datetime', '2027-06-15T19:00');
+    await page.fill('#create-price', '30');
+    await page.fill('#create-seats', '10');
+    await page.click('button:has-text("Create Event")');
+    await page.waitForSelector(`text=${tempCode}`);
+
+    const tempRow = page
+      .locator('section > div')
+      .filter({ hasText: tempCode })
+      .first();
+    await tempRow.locator('button:has-text("Edit")').click();
+    await page.fill('#edit-name', 'E2E Updated Event');
+    await page.click('button:has-text("Save Changes")');
+    await page.waitForSelector('text=E2E Updated Event');
+
+    await page.reload();
+    await page.waitForSelector('text=E2E Updated Event');
+
+    const updatedRow = page
+      .locator('section > div')
+      .filter({ hasText: tempCode })
+      .first();
+    await updatedRow.locator('input[aria-label="Custom seats to add"]').fill('15');
+    await updatedRow.locator('button:has-text("Add Seats")').click();
+    await page.waitForSelector('text=25 seats left');
+
+    await updatedRow.locator('button:has-text("Delete")').click();
+    await updatedRow.locator('button:has-text("Confirm Delete")').click();
+    await page.waitForSelector(`text=${tempCode}`, { state: 'detached' });
 
     await browser.close();
     console.log('E2E verification and screenshot capture completed successfully.');

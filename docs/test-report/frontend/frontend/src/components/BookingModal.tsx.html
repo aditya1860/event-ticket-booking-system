@@ -23,16 +23,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">98.07% </span>
+                <span class="strong">98.23% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>102/104</span>
+                <span class='fraction'>111/113</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">91.3% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>14/14</span>
+                <span class='fraction'>21/23</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">98.07% </span>
+                <span class="strong">98.23% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>102/104</span>
+                <span class='fraction'>111/113</span>
             </div>
         
             
@@ -195,7 +195,17 @@
 <a name='L130'></a><a href='#L130'>130</a>
 <a name='L131'></a><a href='#L131'>131</a>
 <a name='L132'></a><a href='#L132'>132</a>
-<a name='L133'></a><a href='#L133'>133</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -207,11 +217,19 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">21x</span>
@@ -227,8 +245,10 @@
 <span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
@@ -341,9 +361,17 @@ interface BookingModalProps {
 export const BookingModal: React.FC&lt;BookingModalProps&gt; = ({ event, onClose, onConfirm }) =&gt; {
   const [tickets, setTickets] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [nowMs, setNowMs] = useState(() =&gt; Date.now());
 &nbsp;
   useEffect(() =&gt; {
     setTickets(1);
+    setNowMs(Date.now());
+  }, [event]);
+&nbsp;
+  useEffect(() =&gt; {
+    if (!event) return;
+    const timer = setInterval(() =&gt; setNowMs(Date.now()), 1000);
+    return () =&gt; clearInterval(timer);
   }, [event]);
 &nbsp;
   useEffect(() =&gt; {
@@ -358,9 +386,11 @@ export const BookingModal: React.FC&lt;BookingModalProps&gt; = ({ event, onClose
 &nbsp;
   if (!event) return null;
 &nbsp;
+  const isExpired = new Date(event.dateTime).getTime() &lt;= nowMs;
   const total = event.ticketPrice * tickets;
 &nbsp;
   const handleConfirm = async () =&gt; {
+    if (submitting || isExpired) <span class="branch-0 cbranch-no" title="branch not covered" >return;</span>
     setSubmitting(true);
     try {
       await onConfirm(event.id, tickets);
@@ -449,10 +479,10 @@ export const BookingModal: React.FC&lt;BookingModalProps&gt; = ({ event, onClose
           &lt;button
             type="button"
             onClick={handleConfirm}
-            disabled={submitting}
+            disabled={submitting || isExpired}
             className="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 disabled:opacity-60 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
           &gt;
-            {submitting ? 'Booking...' : 'Confirm Booking'}
+            {<span class="branch-0 cbranch-no" title="branch not covered" >isExpired ? 'Event Started' : s</span>ubmitting ? 'Booking...' : 'Confirm Booking'}
           &lt;/button&gt;
         &lt;/div&gt;
       &lt;/div&gt;
@@ -466,7 +496,7 @@ export const BookingModal: React.FC&lt;BookingModalProps&gt; = ({ event, onClose
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-11T06:40:47.565Z
+                at 2026-12-11T08:00:06.981Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
