@@ -33,10 +33,35 @@ export class PrismaEventRepository implements IEventRepository {
 
   async update(id: string, data: UpdateEventData): Promise<EventRecord> {
     try {
-      return await this.prisma.event.update({ where: { id }, data });
+      return await this.prisma.$transaction(async (tx) => {
+        if (data.seatsAvailable !== undefined) {
+          const rows = await tx.$queryRaw<{ id: string }[]>`
+            SELECT id FROM events WHERE id = ${id} FOR UPDATE
+          `;
+          if (!rows[0]) {
+            throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+          }
+          const agg = await tx.booking.aggregate({
+            where: { eventId: id, status: 'CONFIRMED' },
+            _sum: { tickets: true },
+          });
+          const confirmedTickets = agg._sum.tickets ?? 0;
+          if (data.seatsAvailable + confirmedTickets > 1_000_000) {
+            throw new ValidationError(
+              'Total capacity (available + confirmed) cannot exceed 1000000',
+            );
+          }
+        }
+        return tx.event.update({ where: { id }, data });
+      });
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictError('Event code already exists', 'EVENT_CODE_EXISTS');
+      if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        if (err.code === 'P2002') {
+          throw new ConflictError('Event code already exists', 'EVENT_CODE_EXISTS');
+        }
+        if (err.code === 'P2025') {
+          throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+        }
       }
       throw err;
     }
