@@ -128,17 +128,21 @@ export const AdminPage: React.FC = () => {
     setEditError(null);
     setSubmitting(true);
     try {
+      const payload: Record<string, unknown> = {
+        eventCode: editCode,
+        name: editName,
+        venue: editVenue,
+        category: editCategory,
+        dateTime: new Date(editDateTime).toISOString(),
+        ticketPrice: Math.round(Number(editPrice) * 100),
+      };
+      if (Number(editSeats) !== editingEvent.seatsAvailable) {
+        payload.seatsAvailable = Number(editSeats);
+      }
+
       await apiFetch(`/events/${editingEvent.id}`, {
         method: 'PUT',
-        body: JSON.stringify({
-          eventCode: editCode,
-          name: editName,
-          venue: editVenue,
-          category: editCategory,
-          dateTime: new Date(editDateTime).toISOString(),
-          ticketPrice: Math.round(Number(editPrice) * 100),
-          seatsAvailable: Number(editSeats),
-        }),
+        body: JSON.stringify(payload),
       });
       setEditingEvent(null);
       showToast('success', 'Event updated.');
