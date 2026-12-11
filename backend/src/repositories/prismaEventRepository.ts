@@ -72,8 +72,13 @@ export class PrismaEventRepository implements IEventRepository {
       if (!row) {
         throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
       }
-      if (row.seats_available + seats > 1_000_000) {
-        throw new ValidationError('Total seats cannot exceed 1000000');
+      const agg = await tx.booking.aggregate({
+        where: { eventId: id, status: 'CONFIRMED' },
+        _sum: { tickets: true },
+      });
+      const confirmedTickets = agg._sum.tickets ?? 0;
+      if (row.seats_available + confirmedTickets + seats > 1_000_000) {
+        throw new ValidationError('Total capacity (available + confirmed) cannot exceed 1000000');
       }
       return tx.event.update({
         where: { id },
