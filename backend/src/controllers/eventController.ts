@@ -9,7 +9,10 @@ const createEventSchema = z.object({
   name: z.string().trim().min(1, 'name is required').max(200),
   venue: z.string().trim().min(1, 'venue is required').max(200),
   category: categoryEnum,
-  dateTime: z.coerce.date(),
+  dateTime: z
+    .string({ required_error: 'dateTime must be an ISO-8601 string with timezone' })
+    .datetime({ offset: true, message: 'dateTime must be an ISO-8601 string with timezone' })
+    .transform((s) => new Date(s)),
   ticketPrice: z.number().int().nonnegative().max(MAX_TICKET_PRICE),
   seatsAvailable: z.number().int().nonnegative().max(MAX_SEATS),
 });

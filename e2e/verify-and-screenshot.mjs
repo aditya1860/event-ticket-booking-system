@@ -84,11 +84,11 @@ async function main() {
     await page.click('button:has-text("Confirm Cancel")');
     await page.waitForSelector('text=CANCELLED');
 
-    // 7. Mobile Dashboard (wait for skeletons to disappear and cards to load, assert no horizontal overflow)
+    // 7. Mobile Dashboard (wait for debounced fetch + real event cards, assert no horizontal overflow)
     await page.setViewportSize({ width: 360, height: 800 });
     await page.click('a:has-text("Events")');
-    await page.waitForSelector('[aria-busy="true"]', { state: 'detached' });
-    await page.waitForSelector('article:has-text("Midnight Jazz Quartet")');
+    await page.waitForSelector('article:has-text("Midnight Jazz Quartet") button:has-text("Book")');
+    await page.waitForLoadState('networkidle');
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
@@ -126,12 +126,13 @@ async function main() {
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '08-admin-edit-modal.png') });
     await page.click('button:has-text("Cancel")');
 
-    // 9. Admin Create -> Edit -> Custom Add Seats -> Delete temporary event
+    // 9. Admin Create -> Edit (name + price) -> Custom Add Seats -> Delete temporary event
     const tempCode = `E2E-${Date.now().toString().slice(-6)}`;
+    const futureLocal = new Date(Date.now() + 10 * 86400_000).toISOString().slice(0, 16);
     await page.fill('#create-code', tempCode);
     await page.fill('#create-name', 'E2E Temp Event');
     await page.fill('#create-venue', 'Test Hall');
-    await page.fill('#create-datetime', '2027-06-15T19:00');
+    await page.fill('#create-datetime', futureLocal);
     await page.fill('#create-price', '30');
     await page.fill('#create-seats', '10');
     await page.click('button:has-text("Create Event")');
@@ -143,11 +144,13 @@ async function main() {
       .first();
     await tempRow.locator('button:has-text("Edit")').click();
     await page.fill('#edit-name', 'E2E Updated Event');
+    await page.fill('#edit-price', '35');
     await page.click('button:has-text("Save Changes")');
     await page.waitForSelector('text=E2E Updated Event');
 
     await page.reload();
     await page.waitForSelector('text=E2E Updated Event');
+    await page.waitForSelector('text=$35.00');
 
     const updatedRow = page
       .locator('section > div')

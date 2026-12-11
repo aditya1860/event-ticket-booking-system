@@ -33,6 +33,21 @@ export function errorHandler(
     return;
   }
 
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    (('type' in err && (err as { type?: unknown }).type === 'entity.too.large') ||
+      ('status' in err && (err as { status?: unknown }).status === 413))
+  ) {
+    res.status(413).json({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request body exceeds size limit',
+      },
+    });
+    return;
+  }
+
   if (err instanceof SyntaxError && 'body' in err) {
     res.status(400).json({
       error: {

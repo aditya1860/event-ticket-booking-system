@@ -1,103 +1,109 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="46" failures="0" errors="0" time="11.812">
-  <testsuite name="Event Deletion Policy &amp; Numeric Validation" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:14" time="4.727" tests="5">
-    <testcase classname="Event Deletion Policy &amp; Numeric Validation returns 409 EVENT_HAS_BOOKINGS when deleting an event with cancelled bookings" name="Event Deletion Policy &amp; Numeric Validation returns 409 EVENT_HAS_BOOKINGS when deleting an event with cancelled bookings" time="0.199">
+<testsuites name="jest tests" tests="48" failures="0" errors="0" time="12.553">
+  <testsuite name="Unit tests: env validation &amp; errorHandler branches" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:09" time="3.054" tests="2">
+    <testcase classname="Unit tests: env validation &amp; errorHandler branches validateEnv rejects non-postgres DATABASE_URL and invalid JWT_EXPIRES_IN" name="Unit tests: env validation &amp; errorHandler branches validateEnv rejects non-postgres DATABASE_URL and invalid JWT_EXPIRES_IN" time="0.015">
     </testcase>
-    <testcase classname="Event Deletion Policy &amp; Numeric Validation deletes an event with no bookings (204) and returns 404 for nonexistent event" name="Event Deletion Policy &amp; Numeric Validation deletes an event with no bookings (204) and returns 404 for nonexistent event" time="0.089">
+    <testcase classname="Unit tests: env validation &amp; errorHandler branches errorHandler maps entity.too.large to 413, AppError with details, and unknown errors to 500" name="Unit tests: env validation &amp; errorHandler branches errorHandler maps entity.too.large to 413, AppError with details, and unknown errors to 500" time="0.001">
     </testcase>
-    <testcase classname="Event Deletion Policy &amp; Numeric Validation rejects oversized ticketPrice, seatsAvailable, and add-seats overflow with 400" name="Event Deletion Policy &amp; Numeric Validation rejects oversized ticketPrice, seatsAvailable, and add-seats overflow with 400" time="0.082">
+  </testsuite>
+  <testsuite name="Event Deletion Policy &amp; Numeric Validation" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:12" time="2.222" tests="5">
+    <testcase classname="Event Deletion Policy &amp; Numeric Validation returns 409 EVENT_HAS_BOOKINGS when deleting an event with cancelled bookings" name="Event Deletion Policy &amp; Numeric Validation returns 409 EVENT_HAS_BOOKINGS when deleting an event with cancelled bookings" time="0.182">
     </testcase>
-    <testcase classname="Event Deletion Policy &amp; Numeric Validation rejects PUT seatsAvailable when seatsAvailable + confirmedTickets exceeds MAX_SEATS (1,000,000)" name="Event Deletion Policy &amp; Numeric Validation rejects PUT seatsAvailable when seatsAvailable + confirmedTickets exceeds MAX_SEATS (1,000,000)" time="0.094">
+    <testcase classname="Event Deletion Policy &amp; Numeric Validation deletes an event with no bookings (204) and returns 404 for nonexistent event" name="Event Deletion Policy &amp; Numeric Validation deletes an event with no bookings (204) and returns 404 for nonexistent event" time="0.085">
+    </testcase>
+    <testcase classname="Event Deletion Policy &amp; Numeric Validation rejects oversized ticketPrice, seatsAvailable, and add-seats overflow with 400" name="Event Deletion Policy &amp; Numeric Validation rejects oversized ticketPrice, seatsAvailable, and add-seats overflow with 400" time="0.08">
+    </testcase>
+    <testcase classname="Event Deletion Policy &amp; Numeric Validation rejects PUT seatsAvailable when seatsAvailable + confirmedTickets exceeds MAX_SEATS (1,000,000)" name="Event Deletion Policy &amp; Numeric Validation rejects PUT seatsAvailable when seatsAvailable + confirmedTickets exceeds MAX_SEATS (1,000,000)" time="0.089">
     </testcase>
     <testcase classname="Event Deletion Policy &amp; Numeric Validation rejects stale explicit seatsAvailable update with 409 STALE_INVENTORY when another user booked tickets" name="Event Deletion Policy &amp; Numeric Validation rejects stale explicit seatsAvailable update with 409 STALE_INVENTORY when another user booked tickets" time="0.088">
     </testcase>
   </testsuite>
-  <testsuite name="Bookings API (/api/events/:id/book &amp; /api/bookings)" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:19" time="1.154" tests="6">
-    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) books tickets, freezes price, and is unaffected by later event price changes" name="Bookings API (/api/events/:id/book &amp; /api/bookings) books tickets, freezes price, and is unaffected by later event price changes" time="0.133">
+  <testsuite name="Concurrency &amp; Transaction Safety (real PostgreSQL)" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:14" time="1.19" tests="6">
+    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 2 concurrent cancel requests target the same booking" name="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 2 concurrent cancel requests target the same booking" time="0.131">
     </testcase>
-    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects invalid ticket counts (0, negative, decimal, string, null, missing) with 400 and leaves seatsAvailable unchanged" name="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects invalid ticket counts (0, negative, decimal, string, null, missing) with 400 and leaves seatsAvailable unchanged" time="0.093">
+    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 10 concurrent cancel requests target the same booking" name="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 10 concurrent cancel requests target the same booking" time="0.156">
     </testcase>
-    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects booking when tickets exceed seatsAvailable with 409 SEATS_EXCEEDED and leaves seatsAvailable unchanged" name="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects booking when tickets exceed seatsAvailable with 409 SEATS_EXCEEDED and leaves seatsAvailable unchanged" time="0.077">
+    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 20 concurrent cancel requests target the same booking" name="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 20 concurrent cancel requests target the same booking" time="0.22">
     </testcase>
-    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects booking for past or started events with 409 EVENT_ALREADY_STARTED" name="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects booking for past or started events with 409 EVENT_ALREADY_STARTED" time="0.075">
+    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) handles concurrent cancellation of different bookings for the same event accurately" name="Concurrency &amp; Transaction Safety (real PostgreSQL) handles concurrent cancellation of different bookings for the same event accurately" time="0.108">
     </testcase>
-    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) prevents overbooking under parallel concurrent requests" name="Bookings API (/api/events/:id/book &amp; /api/bookings) prevents overbooking under parallel concurrent requests" time="0.197">
+    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) rejects cancellation at exact event start time and after start time" name="Concurrency &amp; Transaction Safety (real PostgreSQL) rejects cancellation at exact event start time and after start time" time="0.084">
     </testcase>
-    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) allows owner to cancel before start, returns seats, and rejects non-owner / double-cancel / after-start" name="Bookings API (/api/events/:id/book &amp; /api/bookings) allows owner to cancel before start, returns seats, and rejects non-owner / double-cancel / after-start" time="0.136">
-    </testcase>
-  </testsuite>
-  <testsuite name="Events API (/api/events)" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:20" time="1.105" tests="8">
-    <testcase classname="Events API (/api/events) Authz matrix returns 401 when no token is provided on protected event routes" name="Events API (/api/events) Authz matrix returns 401 when no token is provided on protected event routes" time="0.112">
-    </testcase>
-    <testcase classname="Events API (/api/events) Authz matrix returns 401 when token is invalid" name="Events API (/api/events) Authz matrix returns 401 when token is invalid" time="0.078">
-    </testcase>
-    <testcase classname="Events API (/api/events) Authz matrix returns 403 for USER on admin-only event routes" name="Events API (/api/events) Authz matrix returns 403 for USER on admin-only event routes" time="0.079">
-    </testcase>
-    <testcase classname="Events API (/api/events) POST /api/events creates an event and normalizes eventCode (trim + uppercase)" name="Events API (/api/events) POST /api/events creates an event and normalizes eventCode (trim + uppercase)" time="0.087">
-    </testcase>
-    <testcase classname="Events API (/api/events) POST /api/events rejects duplicate eventCode (after normalization) with 409 EVENT_CODE_EXISTS" name="Events API (/api/events) POST /api/events rejects duplicate eventCode (after normalization) with 409 EVENT_CODE_EXISTS" time="0.08">
-    </testcase>
-    <testcase classname="Events API (/api/events) GET /api/events &amp; GET /api/events/search lists only upcoming events sorted by dateTime ascending with pagination" name="Events API (/api/events) GET /api/events &amp; GET /api/events/search lists only upcoming events sorted by dateTime ascending with pagination" time="0.092">
-    </testcase>
-    <testcase classname="Events API (/api/events) GET /api/events &amp; GET /api/events/search filters events by q, category, and price range, and rejects minPrice &gt; maxPrice" name="Events API (/api/events) GET /api/events &amp; GET /api/events/search filters events by q, category, and price range, and rejects minPrice &gt; maxPrice" time="0.081">
-    </testcase>
-    <testcase classname="Events API (/api/events) PUT, DELETE, and add-seats updates an event, adds seats, and blocks delete when confirmed bookings exist" name="Events API (/api/events) PUT, DELETE, and add-seats updates an event, adds seats, and blocks delete when confirmed bookings exist" time="0.104">
+    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) books all available seats cleanly and rejects booking nonexistent event" name="Concurrency &amp; Transaction Safety (real PostgreSQL) books all available seats cleanly and rejects booking nonexistent event" time="0.081">
     </testcase>
   </testsuite>
-  <testsuite name="Booking Total Overflow &amp; Stale Transactional Clock" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:21" time="0.77" tests="3">
-    <testcase classname="Booking Total Overflow &amp; Stale Transactional Clock persists booking totals exceeding PostgreSQL INT4 max (3,000,000,000) without overflow" name="Booking Total Overflow &amp; Stale Transactional Clock persists booking totals exceeding PostgreSQL INT4 max (3,000,000,000) without overflow" time="0.109">
+  <testsuite name="Bookings API (/api/events/:id/book &amp; /api/bookings)" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:15" time="1.088" tests="6">
+    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) books tickets, freezes price, and is unaffected by later event price changes" name="Bookings API (/api/events/:id/book &amp; /api/bookings) books tickets, freezes price, and is unaffected by later event price changes" time="0.128">
     </testcase>
-    <testcase classname="Booking Total Overflow &amp; Stale Transactional Clock evaluates Clock inside booking transaction after acquiring row lock (rejects if event starts while waiting)" name="Booking Total Overflow &amp; Stale Transactional Clock evaluates Clock inside booking transaction after acquiring row lock (rejects if event starts while waiting)" time="0.127">
+    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects invalid ticket counts (0, negative, decimal, string, null, missing) with 400 and leaves seatsAvailable unchanged" name="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects invalid ticket counts (0, negative, decimal, string, null, missing) with 400 and leaves seatsAvailable unchanged" time="0.09">
     </testcase>
-    <testcase classname="Booking Total Overflow &amp; Stale Transactional Clock evaluates Clock inside cancellation transaction after acquiring row lock" name="Booking Total Overflow &amp; Stale Transactional Clock evaluates Clock inside cancellation transaction after acquiring row lock" time="0.124">
+    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects booking when tickets exceed seatsAvailable with 409 SEATS_EXCEEDED and leaves seatsAvailable unchanged" name="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects booking when tickets exceed seatsAvailable with 409 SEATS_EXCEEDED and leaves seatsAvailable unchanged" time="0.076">
     </testcase>
-  </testsuite>
-  <testsuite name="Concurrency &amp; Transaction Safety (real PostgreSQL)" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:22" time="1.265" tests="6">
-    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 2 concurrent cancel requests target the same booking" name="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 2 concurrent cancel requests target the same booking" time="0.149">
+    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects booking for past or started events with 409 EVENT_ALREADY_STARTED" name="Bookings API (/api/events/:id/book &amp; /api/bookings) rejects booking for past or started events with 409 EVENT_ALREADY_STARTED" time="0.076">
     </testcase>
-    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 10 concurrent cancel requests target the same booking" name="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 10 concurrent cancel requests target the same booking" time="0.184">
+    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) prevents overbooking under parallel concurrent requests" name="Bookings API (/api/events/:id/book &amp; /api/bookings) prevents overbooking under parallel concurrent requests" time="0.196">
     </testcase>
-    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 20 concurrent cancel requests target the same booking" name="Concurrency &amp; Transaction Safety (real PostgreSQL) allows exactly one success when 20 concurrent cancel requests target the same booking" time="0.214">
-    </testcase>
-    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) handles concurrent cancellation of different bookings for the same event accurately" name="Concurrency &amp; Transaction Safety (real PostgreSQL) handles concurrent cancellation of different bookings for the same event accurately" time="0.114">
-    </testcase>
-    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) rejects cancellation at exact event start time and after start time" name="Concurrency &amp; Transaction Safety (real PostgreSQL) rejects cancellation at exact event start time and after start time" time="0.088">
-    </testcase>
-    <testcase classname="Concurrency &amp; Transaction Safety (real PostgreSQL) books all available seats cleanly and rejects booking nonexistent event" name="Concurrency &amp; Transaction Safety (real PostgreSQL) books all available seats cleanly and rejects booking nonexistent event" time="0.084">
+    <testcase classname="Bookings API (/api/events/:id/book &amp; /api/bookings) allows owner to cancel before start, returns seats, and rejects non-owner / double-cancel / after-start" name="Bookings API (/api/events/:id/book &amp; /api/bookings) allows owner to cancel before start, returns seats, and rejects non-owner / double-cancel / after-start" time="0.11">
     </testcase>
   </testsuite>
-  <testsuite name="POST /api/auth/login" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:24" time="0.83" tests="3">
-    <testcase classname="POST /api/auth/login logs in with valid credentials (case-insensitive email) and returns token + user" name="POST /api/auth/login logs in with valid credentials (case-insensitive email) and returns token + user" time="0.213">
+  <testsuite name="Events API (/api/events)" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:16" time="1.103" tests="8">
+    <testcase classname="Events API (/api/events) Authz matrix returns 401 when no token is provided on protected event routes" name="Events API (/api/events) Authz matrix returns 401 when no token is provided on protected event routes" time="0.109">
     </testcase>
-    <testcase classname="POST /api/auth/login rejects wrong password with 401 INVALID_CREDENTIALS" name="POST /api/auth/login rejects wrong password with 401 INVALID_CREDENTIALS" time="0.133">
+    <testcase classname="Events API (/api/events) Authz matrix returns 401 when token is invalid" name="Events API (/api/events) Authz matrix returns 401 when token is invalid" time="0.073">
     </testcase>
-    <testcase classname="POST /api/auth/login rejects unknown email with 401 INVALID_CREDENTIALS" name="POST /api/auth/login rejects unknown email with 401 INVALID_CREDENTIALS" time="0.074">
+    <testcase classname="Events API (/api/events) Authz matrix returns 403 for USER on admin-only event routes" name="Events API (/api/events) Authz matrix returns 403 for USER on admin-only event routes" time="0.077">
+    </testcase>
+    <testcase classname="Events API (/api/events) POST /api/events creates an event and normalizes eventCode (trim + uppercase)" name="Events API (/api/events) POST /api/events creates an event and normalizes eventCode (trim + uppercase)" time="0.102">
+    </testcase>
+    <testcase classname="Events API (/api/events) POST /api/events rejects duplicate eventCode (after normalization) with 409 EVENT_CODE_EXISTS" name="Events API (/api/events) POST /api/events rejects duplicate eventCode (after normalization) with 409 EVENT_CODE_EXISTS" time="0.082">
+    </testcase>
+    <testcase classname="Events API (/api/events) GET /api/events &amp; GET /api/events/search lists only upcoming events sorted by dateTime ascending with pagination" name="Events API (/api/events) GET /api/events &amp; GET /api/events/search lists only upcoming events sorted by dateTime ascending with pagination" time="0.089">
+    </testcase>
+    <testcase classname="Events API (/api/events) GET /api/events &amp; GET /api/events/search filters events by q, category, and price range, and rejects minPrice &gt; maxPrice" name="Events API (/api/events) GET /api/events &amp; GET /api/events/search filters events by q, category, and price range, and rejects minPrice &gt; maxPrice" time="0.083">
+    </testcase>
+    <testcase classname="Events API (/api/events) PUT, DELETE, and add-seats updates an event, adds seats, and blocks delete when confirmed bookings exist" name="Events API (/api/events) PUT, DELETE, and add-seats updates an event, adds seats, and blocks delete when confirmed bookings exist" time="0.102">
     </testcase>
   </testsuite>
-  <testsuite name="POST /api/auth/register" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:24" time="0.592" tests="4">
-    <testcase classname="POST /api/auth/register registers a new USER, lowercases email, and never returns passwordHash" name="POST /api/auth/register registers a new USER, lowercases email, and never returns passwordHash" time="0.107">
+  <testsuite name="POST /api/auth/login" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:18" time="0.711" tests="3">
+    <testcase classname="POST /api/auth/login logs in with valid credentials (case-insensitive email) and returns token + user" name="POST /api/auth/login logs in with valid credentials (case-insensitive email) and returns token + user" time="0.169">
+    </testcase>
+    <testcase classname="POST /api/auth/login rejects wrong password with 401 INVALID_CREDENTIALS" name="POST /api/auth/login rejects wrong password with 401 INVALID_CREDENTIALS" time="0.131">
+    </testcase>
+    <testcase classname="POST /api/auth/login rejects unknown email with 401 INVALID_CREDENTIALS" name="POST /api/auth/login rejects unknown email with 401 INVALID_CREDENTIALS" time="0.073">
+    </testcase>
+  </testsuite>
+  <testsuite name="Booking Total Overflow &amp; Stale Transactional Clock" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:18" time="0.734" tests="3">
+    <testcase classname="Booking Total Overflow &amp; Stale Transactional Clock persists booking totals exceeding PostgreSQL INT4 max (3,000,000,000) without overflow" name="Booking Total Overflow &amp; Stale Transactional Clock persists booking totals exceeding PostgreSQL INT4 max (3,000,000,000) without overflow" time="0.108">
+    </testcase>
+    <testcase classname="Booking Total Overflow &amp; Stale Transactional Clock evaluates Clock inside booking transaction after acquiring row lock (rejects if event starts while waiting)" name="Booking Total Overflow &amp; Stale Transactional Clock evaluates Clock inside booking transaction after acquiring row lock (rejects if event starts while waiting)" time="0.132">
+    </testcase>
+    <testcase classname="Booking Total Overflow &amp; Stale Transactional Clock evaluates Clock inside cancellation transaction after acquiring row lock" name="Booking Total Overflow &amp; Stale Transactional Clock evaluates Clock inside cancellation transaction after acquiring row lock" time="0.14">
+    </testcase>
+  </testsuite>
+  <testsuite name="POST /api/auth/register" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:19" time="0.619" tests="4">
+    <testcase classname="POST /api/auth/register registers a new USER, lowercases email, and never returns passwordHash" name="POST /api/auth/register registers a new USER, lowercases email, and never returns passwordHash" time="0.112">
     </testcase>
     <testcase classname="POST /api/auth/register ignores role in request body and always creates USER" name="POST /api/auth/register ignores role in request body and always creates USER" time="0.073">
     </testcase>
-    <testcase classname="POST /api/auth/register rejects duplicate email (case-insensitive) with 409" name="POST /api/auth/register rejects duplicate email (case-insensitive) with 409" time="0.071">
+    <testcase classname="POST /api/auth/register rejects duplicate email (case-insensitive) with 409" name="POST /api/auth/register rejects duplicate email (case-insensitive) with 409" time="0.078">
     </testcase>
-    <testcase classname="POST /api/auth/register rejects password shorter than 8 characters with 400 VALIDATION_ERROR" name="POST /api/auth/register rejects password shorter than 8 characters with 400 VALIDATION_ERROR" time="0.006">
+    <testcase classname="POST /api/auth/register rejects password shorter than 8 characters with 400 VALIDATION_ERROR" name="POST /api/auth/register rejects password shorter than 8 characters with 400 VALIDATION_ERROR" time="0.009">
     </testcase>
   </testsuite>
-  <testsuite name="Security &amp; Authorization Hardening" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:25" time="0.481" tests="5">
-    <testcase classname="Security &amp; Authorization Hardening returns 400 INVALID_JSON for malformed JSON request bodies" name="Security &amp; Authorization Hardening returns 400 INVALID_JSON for malformed JSON request bodies" time="0.014">
+  <testsuite name="Security &amp; Authorization Hardening" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:20" time="0.477" tests="5">
+    <testcase classname="Security &amp; Authorization Hardening returns 400 INVALID_JSON for malformed JSON request bodies" name="Security &amp; Authorization Hardening returns 400 INVALID_JSON for malformed JSON request bodies" time="0.013">
     </testcase>
-    <testcase classname="Security &amp; Authorization Hardening rejects expired JWT tokens with 401" name="Security &amp; Authorization Hardening rejects expired JWT tokens with 401" time="0.005">
+    <testcase classname="Security &amp; Authorization Hardening rejects expired JWT tokens with 401" name="Security &amp; Authorization Hardening rejects expired JWT tokens with 401" time="0.004">
     </testcase>
-    <testcase classname="Security &amp; Authorization Hardening rejects JWT tokens with missing required claims (sub or role) with 401" name="Security &amp; Authorization Hardening rejects JWT tokens with missing required claims (sub or role) with 401" time="0.003">
+    <testcase classname="Security &amp; Authorization Hardening rejects JWT tokens with missing required claims (sub or role) with 401" name="Security &amp; Authorization Hardening rejects JWT tokens with missing required claims (sub or role) with 401" time="0.004">
     </testcase>
     <testcase classname="Security &amp; Authorization Hardening rejects passwords exceeding 72 bytes to prevent bcrypt truncation" name="Security &amp; Authorization Hardening rejects passwords exceeding 72 bytes to prevent bcrypt truncation" time="0.002">
     </testcase>
-    <testcase classname="Security &amp; Authorization Hardening validateEnv rejects missing, short, or placeholder JWT_SECRET" name="Security &amp; Authorization Hardening validateEnv rejects missing, short, or placeholder JWT_SECRET" time="0.01">
+    <testcase classname="Security &amp; Authorization Hardening validateEnv rejects missing, short, or placeholder JWT_SECRET" name="Security &amp; Authorization Hardening validateEnv rejects missing, short, or placeholder JWT_SECRET" time="0.007">
     </testcase>
   </testsuite>
-  <testsuite name="Unit tests: Services with fakes" errors="0" failures="0" skipped="0" timestamp="2026-12-11T09:22:25" time="0.405" tests="6">
-    <testcase classname="Unit tests: Services with fakes EventService throws NotFoundError when updating, deleting, or adding seats to missing event" name="Unit tests: Services with fakes EventService throws NotFoundError when updating, deleting, or adding seats to missing event" time="0.008">
+  <testsuite name="Unit tests: Services with fakes" errors="0" failures="0" skipped="0" timestamp="2026-12-11T10:01:20" time="0.359" tests="6">
+    <testcase classname="Unit tests: Services with fakes EventService throws NotFoundError when updating, deleting, or adding seats to missing event" name="Unit tests: Services with fakes EventService throws NotFoundError when updating, deleting, or adding seats to missing event" time="0.01">
     </testcase>
     <testcase classname="Unit tests: Services with fakes EventService throws ValidationError for negative seatsAvailable on update or non-positive addSeats" name="Unit tests: Services with fakes EventService throws ValidationError for negative seatsAvailable on update or non-positive addSeats" time="0">
     </testcase>
@@ -105,9 +111,9 @@
     </testcase>
     <testcase classname="Unit tests: Services with fakes EventService deletes an event when no confirmed bookings exist and validates dateFrom &gt; dateTo" name="Unit tests: Services with fakes EventService deletes an event when no confirmed bookings exist and validates dateFrom &gt; dateTo" time="0">
     </testcase>
-    <testcase classname="Unit tests: Services with fakes BookingService rejects non-integer or &lt; 1 ticket counts" name="Unit tests: Services with fakes BookingService rejects non-integer or &lt; 1 ticket counts" time="0.006">
+    <testcase classname="Unit tests: Services with fakes BookingService rejects non-integer or &lt; 1 ticket counts" name="Unit tests: Services with fakes BookingService rejects non-integer or &lt; 1 ticket counts" time="0.005">
     </testcase>
-    <testcase classname="Unit tests: Services with fakes AuthService registers and logs in a user via fake repository" name="Unit tests: Services with fakes AuthService registers and logs in a user via fake repository" time="0.136">
+    <testcase classname="Unit tests: Services with fakes AuthService registers and logs in a user via fake repository" name="Unit tests: Services with fakes AuthService registers and logs in a user via fake repository" time="0.121">
     </testcase>
   </testsuite>
 </testsuites>

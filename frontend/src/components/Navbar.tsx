@@ -27,17 +27,17 @@ export const Navbar: React.FC = () => {
     <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md">
       <nav
         aria-label="Main navigation"
-        className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1 sm:gap-4"
+        className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-4"
       >
         <Link
           to="/"
-          className="flex items-center gap-2 font-bold text-lg text-brand-600 dark:text-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 rounded-lg px-1"
+          className="flex items-center gap-1.5 font-bold text-base sm:text-lg text-brand-600 dark:text-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 rounded-lg px-1"
         >
-          <Ticket className="w-6 h-6" aria-hidden="true" />
+          <Ticket className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
           <span>EventBook</span>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-3">
           {user && (
             <>
               <Link to="/" className={navLinkClass('/')}>

@@ -7,7 +7,7 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "migrate": "npm --prefix backend run migrate",
-    "migrate:test": "cross-env DATABASE_URL=postgresql://postgres:postgres_test_password@localhost:5433/event_booking_test?schema=public npm --prefix backend run migrate",
+    "migrate:test": "node -e \"const {execSync}=require('node:child_process'); execSync('npm --prefix backend run migrate', {stdio:'inherit', env:{...process.env, DATABASE_URL:'postgresql://postgres:postgres_test_password@localhost:5433/event_booking_test?schema=public'}})\"",
     "seed": "npm --prefix backend run seed",
     "dev": "concurrently \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
     "test": "npm --prefix backend test && npm --prefix frontend test",
