@@ -106,12 +106,12 @@ npm run lint
 ## Test Report Summary
 
 - **Backend (`Jest + Supertest` against `db_test` Postgres + unit tests with fakes)**:
-  - **9 test suites passed, 45 tests passed, 0 failed**
-  - **Coverage**: 93.3% statements, 93.28% lines, 97.4% functions, 68.75% branches (services at 100%; global 90% branch threshold not met)
+  - **9 test suites passed, 46 tests passed, 0 failed**
+  - **Coverage**: 93.38% statements, 93.36% lines, 97.4% functions, 69.4% branches (services at 100%; global 90% branch threshold not met)
   - JUnit XML report: `docs/test-report/backend/junit.xml`
 - **Frontend (`Vitest + React Testing Library + MSW`)**:
   - **2 test files passed, 7 tests passed, 0 failed**
-  - **Coverage**: 86.57% statements/lines, 71.3% branches
+  - **Coverage**: 86.51% statements/lines, 71.3% branches
   - Coverage report: `docs/test-report/frontend/index.html`
 
 ## Git Bundle Verification
