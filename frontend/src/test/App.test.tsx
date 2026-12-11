@@ -160,3 +160,82 @@ describe('Frontend SPA flows', () => {
     });
   });
 });
+
+describe('Extended Frontend Flows', () => {
+  it('validates registration form and redirects to login on success', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post('/api/auth/register', () =>
+        HttpResponse.json(
+          { user: { id: 'u-2', name: 'Bob', email: 'bob@example.com', role: 'USER' } },
+          { status: 201 },
+        ),
+      ),
+    );
+    window.history.pushState({}, '', '/register');
+    render(<App />);
+
+    await user.type(screen.getByLabelText(/full name/i), 'Bob');
+    await user.type(screen.getByLabelText(/email/i), 'bob@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'short');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 8 characters/i);
+
+    await user.clear(screen.getByLabelText(/password/i));
+    await user.type(screen.getByLabelText(/password/i), 'Password123!');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/welcome back/i)).toBeInTheDocument();
+    });
+  });
+
+  it('redirects unauthenticated users to /login and blocks non-admins from /admin', async () => {
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText(/welcome back/i)).toBeInTheDocument();
+    });
+
+    sessionStorage.setItem('auth_token', 'mock-jwt-token');
+    sessionStorage.setItem(
+      'auth_user',
+      JSON.stringify({ id: 'u-1', name: 'Alice', email: 'alice@example.com', role: 'USER' }),
+    );
+    window.history.pushState({}, '', '/admin');
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText(/upcoming events/i)).toBeInTheDocument();
+    });
+  });
+
+  it('renders empty state and API error state on Dashboard', async () => {
+    sessionStorage.setItem('auth_token', 'mock-jwt-token');
+    sessionStorage.setItem(
+      'auth_user',
+      JSON.stringify({ id: 'u-1', name: 'Alice', email: 'alice@example.com', role: 'USER' }),
+    );
+    server.use(
+      http.get('/api/events', () =>
+        HttpResponse.json({ events: [], pagination: { page: 1, totalPages: 1, total: 0 } }),
+      ),
+    );
+    window.history.pushState({}, '', '/');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/no upcoming events found/i)).toBeInTheDocument();
+    });
+
+    server.use(
+      http.get('/api/events', () =>
+        HttpResponse.json({ error: { code: 'SERVER_ERROR', message: 'Service down' } }, { status: 500 }),
+      ),
+    );
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert')[0]).toHaveTextContent(/service down/i);
+    });
+  });
+});
