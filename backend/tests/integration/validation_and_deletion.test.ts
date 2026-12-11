@@ -158,4 +158,36 @@ describe('Event Deletion Policy & Numeric Validation', () => {
     const unchanged = await prisma.event.findUnique({ where: { id: ev.id } });
     expect(unchanged?.seatsAvailable).toBe(100);
   });
+
+  it('rejects stale explicit seatsAvailable update with 409 STALE_INVENTORY when another user booked tickets', async () => {
+    const ev = await prisma.event.create({
+      data: {
+        eventCode: 'STALE-INV',
+        name: 'Stale Inventory Test',
+        venue: 'Hall',
+        category: 'CONCERT',
+        dateTime: new Date(Date.now() + 86400_000),
+        ticketPrice: 1000,
+        seatsAvailable: 50,
+      },
+    });
+
+    // Another user books 10 tickets -> seatsAvailable becomes 40
+    const bookRes = await request(app)
+      .post(`/api/events/${ev.id}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 10 });
+    expect(bookRes.status).toBe(201);
+
+    // Admin submits explicit seatsAvailable=60 expecting stale 50
+    const stalePut = await request(app)
+      .put(`/api/events/${ev.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seatsAvailable: 60, expectedSeatsAvailable: 50 });
+    expect(stalePut.status).toBe(409);
+    expect(stalePut.body.error.code).toBe('STALE_INVENTORY');
+
+    const unchanged = await prisma.event.findUnique({ where: { id: ev.id } });
+    expect(unchanged?.seatsAvailable).toBe(40);
+  });
 });
