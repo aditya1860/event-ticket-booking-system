@@ -20,6 +20,56 @@ async function main(): Promise<void> {
   });
 
   console.log(`Seeded admin user: ${email}`);
+
+  const dayMs = 86_400_000;
+  const now = Date.now();
+  const sampleEvents = [
+    {
+      eventCode: 'JAZZ-2026',
+      name: 'Midnight Jazz Quartet',
+      venue: 'Blue Note Lounge',
+      category: 'CONCERT' as const,
+      dateTime: new Date(now + 7 * dayMs),
+      ticketPrice: 4500,
+      seatsAvailable: 40,
+    },
+    {
+      eventCode: 'TSCONF-26',
+      name: 'TypeScript Architecture Summit',
+      venue: 'Metro Convention Center',
+      category: 'CONFERENCE' as const,
+      dateTime: new Date(now + 14 * dayMs),
+      ticketPrice: 12000,
+      seatsAvailable: 120,
+    },
+    {
+      eventCode: 'DERBY-26',
+      name: 'City Championship Final',
+      venue: 'National Stadium',
+      category: 'SPORTS' as const,
+      dateTime: new Date(now + 21 * dayMs),
+      ticketPrice: 7500,
+      seatsAvailable: 0, // Sold-out demo event
+    },
+    {
+      eventCode: 'HAMLET-26',
+      name: 'Hamlet — Modern Revival',
+      venue: 'Royal Playhouse',
+      category: 'THEATRE' as const,
+      dateTime: new Date(now + 30 * dayMs),
+      ticketPrice: 5500,
+      seatsAvailable: 25,
+    },
+  ];
+
+  for (const ev of sampleEvents) {
+    await prisma.event.upsert({
+      where: { eventCode: ev.eventCode },
+      update: {},
+      create: ev,
+    });
+  }
+  console.log(`Seeded ${sampleEvents.length} sample upcoming events.`);
 }
 
 main()
