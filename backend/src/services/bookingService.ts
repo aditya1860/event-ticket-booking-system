@@ -21,7 +21,7 @@ export class BookingService {
       userId,
       eventId,
       tickets,
-      now: this.clock.now(),
+      getNow: () => this.clock.now(),
     });
   }
 
@@ -40,7 +40,7 @@ export class BookingService {
     return this.bookingRepo.cancelBookingAtomic({
       bookingId,
       userId,
-      now: this.clock.now(),
+      getNow: () => this.clock.now(),
     });
   }
 }

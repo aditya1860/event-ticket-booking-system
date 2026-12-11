@@ -95,7 +95,7 @@ class FakeBookingRepo implements IBookingRepository {
     userId: string;
     eventId: string;
     tickets: number;
-    now: Date;
+    getNow: () => Date;
   }): Promise<BookingRecord> {
     return {
       id: 'b-1',
@@ -104,7 +104,7 @@ class FakeBookingRepo implements IBookingRepository {
       tickets: params.tickets,
       unitPriceAtBooking: 1000,
       totalPrice: 1000 * params.tickets,
-      bookedAt: params.now,
+      bookedAt: params.getNow(),
       status: 'CONFIRMED',
       cancelledAt: null,
     };
@@ -115,7 +115,7 @@ class FakeBookingRepo implements IBookingRepository {
   async cancelBookingAtomic(params: {
     bookingId: string;
     userId: string;
-    now: Date;
+    getNow: () => Date;
   }): Promise<BookingRecord> {
     return {
       id: params.bookingId,
@@ -124,9 +124,9 @@ class FakeBookingRepo implements IBookingRepository {
       tickets: 1,
       unitPriceAtBooking: 1000,
       totalPrice: 1000,
-      bookedAt: params.now,
+      bookedAt: params.getNow(),
       status: 'CANCELLED',
-      cancelledAt: params.now,
+      cancelledAt: params.getNow(),
     };
   }
 }

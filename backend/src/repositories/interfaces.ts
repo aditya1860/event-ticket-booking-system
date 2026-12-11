@@ -113,12 +113,12 @@ export interface IBookingRepository {
     userId: string;
     eventId: string;
     tickets: number;
-    now: Date;
+    getNow: () => Date;
   }): Promise<BookingRecord>;
   findByUserId(userId: string): Promise<BookingWithEvent[]>;
   cancelBookingAtomic(params: {
     bookingId: string;
     userId: string;
-    now: Date;
+    getNow: () => Date;
   }): Promise<BookingRecord>;
 }

@@ -21,7 +21,7 @@ export class PrismaBookingRepository implements IBookingRepository {
     userId: string;
     eventId: string;
     tickets: number;
-    now: Date;
+    getNow: () => Date;
   }): Promise<BookingRecord> {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<LockedEventRow[]>`
@@ -31,12 +31,14 @@ export class PrismaBookingRepository implements IBookingRepository {
         FOR UPDATE
       `;
 
+      // Evaluate clock AFTER acquiring row lock so decision point is linearized
+      const now = params.getNow();
       const event = rows[0];
       if (!event) {
         throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
       }
 
-      if (event.date_time <= params.now) {
+      if (event.date_time <= now) {
         throw new ConflictError(
           'Cannot book an event that has already started',
           'EVENT_ALREADY_STARTED',
@@ -53,28 +55,31 @@ export class PrismaBookingRepository implements IBookingRepository {
       });
 
       const unitPriceAtBooking = event.ticket_price;
-      const totalPrice = unitPriceAtBooking * params.tickets;
+      const totalPrice = BigInt(unitPriceAtBooking) * BigInt(params.tickets);
 
-      return tx.booking.create({
+      const created = await tx.booking.create({
         data: {
           userId: params.userId,
           eventId: params.eventId,
           tickets: params.tickets,
           unitPriceAtBooking,
           totalPrice,
-          bookedAt: params.now,
+          bookedAt: now,
           status: 'CONFIRMED',
         },
       });
+
+      return { ...created, totalPrice: Number(created.totalPrice) };
     });
   }
 
   async findByUserId(userId: string): Promise<BookingWithEvent[]> {
-    return this.prisma.booking.findMany({
+    const rows = await this.prisma.booking.findMany({
       where: { userId },
       include: { event: true },
       orderBy: { bookedAt: 'desc' },
     });
+    return rows.map((r) => ({ ...r, totalPrice: Number(r.totalPrice) }));
   }
 
   /**
@@ -85,7 +90,7 @@ export class PrismaBookingRepository implements IBookingRepository {
   async cancelBookingAtomic(params: {
     bookingId: string;
     userId: string;
-    now: Date;
+    getNow: () => Date;
   }): Promise<BookingRecord> {
     return this.prisma.$transaction(async (tx) => {
       const bookingMeta = await tx.booking.findUnique({
@@ -108,8 +113,10 @@ export class PrismaBookingRepository implements IBookingRepository {
         FOR UPDATE
       `;
 
+      // Evaluate clock AFTER acquiring row lock
+      const now = params.getNow();
       const event = eventRows[0];
-      if (!event || event.date_time <= params.now) {
+      if (!event || event.date_time <= now) {
         throw new ConflictError(
           'Cannot cancel a booking after the event has started',
           'EVENT_ALREADY_STARTED',
@@ -124,7 +131,7 @@ export class PrismaBookingRepository implements IBookingRepository {
         },
         data: {
           status: 'CANCELLED',
-          cancelledAt: params.now,
+          cancelledAt: now,
         },
       });
 
@@ -141,7 +148,7 @@ export class PrismaBookingRepository implements IBookingRepository {
       if (!updated) {
         throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
       }
-      return updated;
+      return { ...updated, totalPrice: Number(updated.totalPrice) };
     });
   }
 }

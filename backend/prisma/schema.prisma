@@ -58,7 +58,7 @@ model Booking {
   eventId            String        @map("event_id")
   tickets            Int
   unitPriceAtBooking Int           @map("unit_price_at_booking")
-  totalPrice         Int           @map("total_price")
+  totalPrice         BigInt        @map("total_price")
   bookedAt           DateTime      @default(now()) @map("booked_at")
   status             BookingStatus @default(CONFIRMED)
   cancelledAt        DateTime?     @map("cancelled_at")
