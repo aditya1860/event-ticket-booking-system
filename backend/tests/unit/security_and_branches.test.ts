@@ -48,11 +48,18 @@ describe('Unit tests: env validation & errorHandler branches', () => {
   });
 });
 
-  it('assertTestDatabaseUrl rejects non-test database URLs', () => {
+  it('assertTestDatabaseUrl validates exact test database name without leaking credentials', () => {
     expect(() =>
-      assertTestDatabaseUrl('postgresql://postgres:pass@localhost:5432/event_booking'),
-    ).toThrow();
+      assertTestDatabaseUrl('postgresql://postgres:secret_pass@localhost:5433/event_booking'),
+    ).toThrow(/non-test database "event_booking"/);
+
+    try {
+      assertTestDatabaseUrl('postgresql://postgres:secret_pass@localhost:5433/event_booking_test_extra');
+    } catch (err) {
+      expect((err as Error).message).not.toContain('secret_pass');
+    }
+
     expect(() =>
-      assertTestDatabaseUrl('postgresql://postgres:pass@localhost:5433/event_booking_test'),
+      assertTestDatabaseUrl('postgresql://postgres:secret_pass@localhost:5433/event_booking_test'),
     ).not.toThrow();
   });
