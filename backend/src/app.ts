@@ -28,7 +28,11 @@ export function createApp(prismaClient?: PrismaClient, clock: Clock = new System
       credentials: true,
     }),
   );
-  app.use(express.json());
+  app.use(express.json({ limit: '100kb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
 
   const userRepo = new PrismaUserRepository(prisma);
   const eventRepo = new PrismaEventRepository(prisma);

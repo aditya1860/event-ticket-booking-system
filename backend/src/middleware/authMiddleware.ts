@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { Role } from '@prisma/client';
 import { ForbiddenError, UnauthorizedError } from '../errors/AppError';
+import { getEnv } from '../config/env';
 
 export interface AuthUser {
   userId: string;
@@ -32,8 +33,16 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
   }
 
   try {
-    const secret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
-    const payload = jwt.verify(token, secret) as { sub: string; role: Role; email: string };
+    const env = getEnv();
+    const payload = jwt.verify(token, env.JWT_SECRET, {
+      algorithms: ['HS256'],
+    }) as Partial<{ sub: string; role: Role; email: string }>;
+
+    if (!payload.sub || (payload.role !== 'USER' && payload.role !== 'ADMIN') || !payload.email) {
+      next(new UnauthorizedError('Invalid token claims'));
+      return;
+    }
+
     req.user = {
       userId: payload.sub,
       role: payload.role,

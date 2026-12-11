@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { ConflictError, UnauthorizedError } from '../errors/AppError';
 import { IUserRepository, PublicUser, UserRecord } from '../repositories/interfaces';
+import { getEnv } from '../config/env';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -61,9 +62,10 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
     }
 
-    const secret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
-    const expiresIn = (process.env.JWT_EXPIRES_IN ?? '1d') as jwt.SignOptions['expiresIn'];
-    const token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, secret, {
+    const env = getEnv();
+    const expiresIn = env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'];
+    const token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, env.JWT_SECRET, {
+      algorithm: 'HS256',
       expiresIn,
     });
 
