@@ -84,14 +84,31 @@ async function main() {
     await page.click('button:has-text("Confirm Cancel")');
     await page.waitForSelector('text=CANCELLED');
 
-    // 7. Mobile Dashboard (wait for cards to load, no skeletons)
+    // 7. Mobile Dashboard (wait for skeletons to disappear and cards to load, assert no horizontal overflow)
     await page.setViewportSize({ width: 360, height: 800 });
     await page.click('a:has-text("Events")');
+    await page.waitForSelector('[aria-busy="true"]', { state: 'detached' });
     await page.waitForSelector('article:has-text("Midnight Jazz Quartet")');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    if (overflow > 0) {
+      throw new Error(`Mobile horizontal overflow detected: ${overflow}px`);
+    }
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, '09-mobile-dashboard.png'),
       fullPage: true,
     });
+
+    // Verify sold-out event cannot be booked & non-admin cannot access /admin
+    const soldOutBtn = page
+      .locator('article:has-text("City Championship Final") button')
+      .first();
+    if (!(await soldOutBtn.isDisabled())) {
+      throw new Error('Expected sold-out event Book button to be disabled');
+    }
+    await page.goto('http://localhost:5173/admin');
+    await page.waitForURL('http://localhost:5173/');
 
     // 8. Admin Login, Dashboard & Edit Modal
     await page.setViewportSize({ width: 1440, height: 900 });
