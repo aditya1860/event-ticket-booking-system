@@ -8,6 +8,12 @@ export const MyBookingsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(interval);
+  }, []);
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setToast({ id: Date.now(), type, text });
@@ -59,7 +65,7 @@ export const MyBookingsPage: React.FC = () => {
         <div className="space-y-4">
           {bookings.map((b) => {
             const isCancellable =
-              b.status === 'CONFIRMED' && new Date(b.event.dateTime) > new Date();
+              b.status === 'CONFIRMED' && new Date(b.event.dateTime).getTime() > nowMs;
 
             return (
               <article

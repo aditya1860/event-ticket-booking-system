@@ -26,6 +26,13 @@ export const DashboardPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const requestSeqRef = React.useRef(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(interval);
+  }, []);
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setToast({ id: Date.now(), type, text });
@@ -34,6 +41,7 @@ export const DashboardPage: React.FC = () => {
 
   const fetchEvents = useCallback(
     async (targetPage: number, signal?: AbortSignal) => {
+      const seq = ++requestSeqRef.current;
       setLoading(true);
       setError(null);
       try {
@@ -57,14 +65,17 @@ export const DashboardPage: React.FC = () => {
           events: EventItem[];
           pagination?: { page: number; totalPages: number; total: number };
         }>(endpoint, { signal });
+        if (seq !== requestSeqRef.current) return;
         setEvents(data.events);
         setTotalPages(data.pagination?.totalPages ?? 1);
         setTotalCount(data.pagination?.total ?? data.events.length);
       } catch (err) {
-        if ((err as Error).name === 'AbortError') return;
+        if ((err as Error).name === 'AbortError' || seq !== requestSeqRef.current) return;
         setError(err instanceof ApiClientError ? err.message : 'Failed to load events.');
       } finally {
-        setLoading(false);
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     [q, category, dateFrom, dateTo, minPrice, maxPrice],
@@ -256,7 +267,7 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {events.map((ev) => {
             const isSoldOut = ev.seatsAvailable <= 0;
-            const isPast = new Date(ev.dateTime) <= new Date();
+            const isPast = new Date(ev.dateTime).getTime() <= nowMs;
             const disabled = isSoldOut || isPast;
             const disabledLabel = isSoldOut
               ? 'Sold Out'
