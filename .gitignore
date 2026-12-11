@@ -29,3 +29,6 @@ Thumbs.db
 # Playwright / Test artifacts
 playwright-report/
 test-results/
+
+# TypeScript incremental build info
+*.tsbuildinfo
