@@ -61,6 +61,7 @@ export interface UpdateEventData {
   dateTime?: Date;
   ticketPrice?: number;
   seatsAvailable?: number;
+  expectedSeatsAvailable?: number;
 }
 
 export interface EventSearchFilters {

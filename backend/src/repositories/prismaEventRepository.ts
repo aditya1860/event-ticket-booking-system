@@ -32,27 +32,40 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async update(id: string, data: UpdateEventData): Promise<EventRecord> {
+    const { expectedSeatsAvailable, ...prismaData } = data;
     try {
       return await this.prisma.$transaction(async (tx) => {
-        if (data.seatsAvailable !== undefined) {
-          const rows = await tx.$queryRaw<{ id: string }[]>`
-            SELECT id FROM events WHERE id = ${id} FOR UPDATE
+        if (prismaData.seatsAvailable !== undefined || expectedSeatsAvailable !== undefined) {
+          const rows = await tx.$queryRaw<{ id: string; seats_available: number }[]>`
+            SELECT id, seats_available FROM events WHERE id = ${id} FOR UPDATE
           `;
-          if (!rows[0]) {
+          const row = rows[0];
+          if (!row) {
             throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
           }
-          const agg = await tx.booking.aggregate({
-            where: { eventId: id, status: 'CONFIRMED' },
-            _sum: { tickets: true },
-          });
-          const confirmedTickets = agg._sum.tickets ?? 0;
-          if (data.seatsAvailable + confirmedTickets > 1_000_000) {
-            throw new ValidationError(
-              'Total capacity (available + confirmed) cannot exceed 1000000',
+          if (
+            expectedSeatsAvailable !== undefined &&
+            row.seats_available !== expectedSeatsAvailable
+          ) {
+            throw new ConflictError(
+              'Event inventory was modified by another operation',
+              'STALE_INVENTORY',
             );
           }
+          if (prismaData.seatsAvailable !== undefined) {
+            const agg = await tx.booking.aggregate({
+              where: { eventId: id, status: 'CONFIRMED' },
+              _sum: { tickets: true },
+            });
+            const confirmedTickets = agg._sum.tickets ?? 0;
+            if (prismaData.seatsAvailable + confirmedTickets > 1_000_000) {
+              throw new ValidationError(
+                'Total capacity (available + confirmed) cannot exceed 1000000',
+              );
+            }
+          }
         }
-        return tx.event.update({ where: { id }, data });
+        return tx.event.update({ where: { id }, data: prismaData });
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError) {

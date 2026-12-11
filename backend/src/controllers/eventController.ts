@@ -14,7 +14,9 @@ const createEventSchema = z.object({
   seatsAvailable: z.number().int().nonnegative().max(MAX_SEATS),
 });
 
-const updateEventSchema = createEventSchema.partial();
+const updateEventSchema = createEventSchema.partial().extend({
+  expectedSeatsAvailable: z.number().int().nonnegative().max(MAX_SEATS).optional(),
+});
 
 const addSeatsSchema = z.object({
   seats: z.number().int().positive('seats must be a positive integer'),

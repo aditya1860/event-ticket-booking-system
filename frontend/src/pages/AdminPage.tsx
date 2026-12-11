@@ -138,6 +138,7 @@ export const AdminPage: React.FC = () => {
       };
       if (Number(editSeats) !== editingEvent.seatsAvailable) {
         payload.seatsAvailable = Number(editSeats);
+        payload.expectedSeatsAvailable = editingEvent.seatsAvailable;
       }
 
       await apiFetch(`/events/${editingEvent.id}`, {
