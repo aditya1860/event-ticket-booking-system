@@ -72,12 +72,17 @@ Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `fr
 
 ### 2. Start Databases, Migrate & Seed Admin
 ```bash
-npm install
-npm --prefix backend install
-npm --prefix frontend install
+npm ci
+npm --prefix backend ci
+npm --prefix frontend ci
 npm run db:up
 npm run migrate
 npm run seed
+```
+
+Generate a strong `JWT_SECRET` for `backend/.env`:
+```bash
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
 **Default Demo Admin Credentials** (from `.env.example` / `seed.ts`):
@@ -116,14 +121,28 @@ git bundle create event-booking.bundle --all
 git bundle verify event-booking.bundle
 ```
 
+## Screenshots
+
+| Login | Upcoming Events Dashboard |
+| --- | --- |
+| ![Login](docs/screenshots/01-login.png) | ![Dashboard](docs/screenshots/03-dashboard.png) |
+
+| Booking Modal | My Bookings |
+| --- | --- |
+| ![Booking Modal](docs/screenshots/05-booking-modal.png) | ![My Bookings](docs/screenshots/06-my-bookings.png) |
+
+| Admin Management | Mobile Dashboard (360px) |
+| --- | --- |
+| ![Admin](docs/screenshots/07-admin-dashboard.png) | ![Mobile](docs/screenshots/09-mobile-dashboard.png) |
+
 ## My AI Usage
 
-> **[HUMAN REVIEW REQUIRED]**: Please confirm, edit, and expand this section with your own observations before final submission.
+> **[HUMAN REVIEW REQUIRED]**: Please confirm, edit, and expand this section with your own personal reflection before final submission.
 
-- **Tools Used**: Antigravity (Gemini)
+- **Tools Used**:
+  - **Antigravity (Gemini)**: Used for scaffolding, Red-Green-Refactor TDD implementation, PostgreSQL row-locking concurrency fixes, React/Tailwind UI, and Playwright E2E/screenshot automation.
+  - **ChatGPT**: Used for independent technical evaluation, adversarial QA audits, defect identification, and hardening prompt creation.
 - **How AI Was Used**:
-  - Scaffolding root/backend/frontend configuration, Docker Compose, and Prisma schema.
-  - Writing Red-Green-Refactor TDD commits across Auth, Events, Bookings, and Frontend SPA.
-  - Debugging ESLint non-null assertion rules and Jest coverage gaps.
-- **Candid Reflection**:
-  - AI accelerated boilerplate and test-suite creation, but required careful verification of database connectivity, ESLint strictness, and branch coverage thresholds.
+  - Architecture, Prisma schema/migrations, layered Express API, and React 18 SPA.
+  - Writing failing regression tests (RED) before implementing fixes (GREEN) across concurrency, BigInt overflow, stale transactional clock, and admin edit inventory protection.
+  - Independent verification via Jest + Supertest against real PostgreSQL, Vitest + RTL + MSW, and Playwright E2E.

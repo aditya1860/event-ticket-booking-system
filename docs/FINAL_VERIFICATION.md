@@ -12,7 +12,7 @@
 | Backend Tests | `npm --prefix backend test` | **PASS** | 9 suites, 43 tests passed (including 20x concurrent cancel, 20x concurrent book, INT4 BigInt overflow, stale transactional clock) |
 | Frontend Tests & Coverage | `npm --prefix frontend run test:coverage` | **PASS** | 2 files, 7 tests passed (86.47% statements/lines, 71.42% branches) |
 | Full `npm run verify` | `npm run verify` | **PASS** | Exit code 0 |
-| Playwright E2E & Screenshots | — | **NOT RUN** | Not executed in this environment |
+| Playwright E2E & Screenshots | `npm run test:e2e` | **PASS** | 9 genuine screenshots captured in `docs/screenshots/` against live backend + frontend + Postgres |
 | `prompts/` Original AI Exports | — | **BLOCKED (Manual)** | Candidate must export original Antigravity/ChatGPT sessions |
 
 ## Final Verdict
